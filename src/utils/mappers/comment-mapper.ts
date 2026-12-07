@@ -3,6 +3,7 @@ import {
 	lemmyCommentParser,
 	redditCommentParser,
 } from "@/utils/tools/comment-tools";
+import { parseRedditLightweightContent } from "@/utils/tools/reddit-lightweight-tools";
 import {
 	buildLemmyUrl,
 	convertRedditUserVotes,
@@ -11,6 +12,8 @@ import { lemmyTimestampToEpoch } from "@/utils/tools/time-tools";
 import type {
 	LemmyCommentResponse,
 	RedditCommentResponse,
+	RedditLightweightCommentResponse,
+	RedditLightweightMoreResponse,
 	RedditMoreResponse,
 	RedditReplyResponse,
 } from "@/utils/types/api-reponses";
@@ -100,6 +103,68 @@ function buildRedditMoreReply({ data, threadId }: BuildRedditMoreReplyParams) {
 	return moreReplies;
 }
 
+interface BuildRedditLightweightCommentParams extends CommentMapperBaseParams {
+	data: RedditLightweightCommentResponse["data"];
+}
+
+function buildRedditLightweightComment({
+	data,
+	threadId,
+}: BuildRedditLightweightCommentParams) {
+	const parsed = parseRedditLightweightContent(data.content);
+	const [, id] = data.id.split("t1_");
+
+	const comment: Comment = {
+		author: parsed.author,
+		authorLink: `${REDDIT_LINK_DOMAIN}/user/${parsed.author}`,
+		body: data.contentText,
+		bodyHtml: redditCommentParser({ content: data.contentText, media: {} }),
+		childCount: 0,
+		controversial: false,
+		createdTimestamp: parsed.createdTimestamp,
+		distinguishedPoster: parsed.distinguishedPoster,
+		editedTimestamp: parsed.editedTimestamp,
+		fullId: data.id,
+		id: id ?? "",
+		kind: Kind.COMMENT,
+		link: REDDIT_LINK_DOMAIN + parsed.permalink,
+		locked: false,
+		parent: data.parent,
+		remainingChildren: 0,
+		replies: [],
+		score: parsed.score,
+		scoreHidden: false,
+		stickied: false,
+		thread: threadId,
+		userVote: parsed.userVote,
+		website: Website.REDDIT,
+	};
+
+	return comment;
+}
+
+interface BuildRedditLightweightMoreReplyParams extends CommentMapperBaseParams {
+	data: RedditLightweightMoreResponse["data"];
+}
+
+function buildRedditLightweightMoreReply({
+	data,
+	threadId,
+}: BuildRedditLightweightMoreReplyParams) {
+	const [, id] = data.id.split("t1_");
+
+	return {
+		children: [],
+		count: 0,
+		fullId: data.id,
+		id: id ?? "",
+		kind: Kind.MORE,
+		parent: data.parent,
+		threadId: `t3_${threadId}`,
+		website: Website.REDDIT,
+	};
+}
+
 interface MapRedditReplyParams extends CommentMapperBaseParams {
 	thread: RedditReplyResponse;
 }
@@ -110,6 +175,10 @@ async function mapRedditReply({
 }: MapRedditReplyParams): Promise<Comment | MoreReplies> {
 	if (thread.kind === "t1") {
 		const { data } = thread;
+
+		if ("contentText" in data) {
+			return buildRedditLightweightComment({ data, threadId });
+		}
 
 		const comment = buildRedditComment({ data, threadId });
 
@@ -124,6 +193,13 @@ async function mapRedditReply({
 		}
 
 		return comment;
+	}
+
+	if ("contentText" in thread.data) {
+		return buildRedditLightweightMoreReply({
+			data: thread.data,
+			threadId,
+		});
 	}
 
 	return buildRedditMoreReply({ data: thread.data, threadId });
