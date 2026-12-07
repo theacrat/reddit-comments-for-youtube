@@ -162,9 +162,38 @@ const redditCommentResponseSchema = z.object({
 
 type RedditCommentResponse = z.infer<typeof redditCommentResponseSchema>;
 
+const redditLightweightDataSchema = z.object({
+	content: z.string(),
+	contentText: z.string(),
+	id: z.string(),
+	link: z.string(),
+	parent: z.string(),
+	replies: z.string(),
+});
+
+const redditLightweightCommentResponseSchema = z.object({
+	data: redditLightweightDataSchema,
+	kind: z.literal("t1"),
+});
+
+type RedditLightweightCommentResponse = z.infer<
+	typeof redditLightweightCommentResponseSchema
+>;
+
+const redditLightweightMoreResponseSchema = z.object({
+	data: redditLightweightDataSchema,
+	kind: z.literal("more"),
+});
+
+type RedditLightweightMoreResponse = z.infer<
+	typeof redditLightweightMoreResponseSchema
+>;
+
 const redditReplyResponseSchema = z.union([
 	redditCommentResponseSchema,
 	redditMoreResponseSchema,
+	redditLightweightCommentResponseSchema,
+	redditLightweightMoreResponseSchema,
 ]);
 
 type RedditReplyResponse = z.infer<typeof redditReplyResponseSchema>;
@@ -173,6 +202,8 @@ export {
 	lemmyCommentResponseSchema,
 	lemmyThreadResponseSchema,
 	redditCommentResponseSchema,
+	redditLightweightCommentResponseSchema,
+	redditLightweightMoreResponseSchema,
 	redditMoreResponseSchema,
 	redditReplyResponseSchema,
 	redditThreadResponseSchema,
@@ -181,6 +212,8 @@ export type {
 	LemmyCommentResponse,
 	LemmyThreadResponse,
 	RedditCommentResponse,
+	RedditLightweightCommentResponse,
+	RedditLightweightMoreResponse,
 	RedditMedia,
 	RedditMoreResponse,
 	RedditReplyResponse,
