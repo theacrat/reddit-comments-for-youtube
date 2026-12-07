@@ -180,6 +180,33 @@ describe("comment interaction", () => {
 		expect(edited.bodyHtml).toBe("<p>test comment</p>\n");
 	});
 
+	it("surfaces a reddit error that carries a field name", async () => {
+		mockedFetch.mockResolvedValue(
+			Response.json(
+				{
+					json: {
+						data: { things: [] },
+						errors: [["RATELIMIT", "you are doing that too much", "ratelimit"]],
+					},
+				},
+				{ status: 200 },
+			),
+		);
+
+		await expect(
+			comment({
+				id: "t1_comment",
+				isEdit: false,
+				text: "test comment",
+				threadId: "thread",
+				website: Website.REDDIT,
+			}),
+		).resolves.toStrictEqual({
+			errorMessage: "you are doing that too much",
+			success: false,
+		});
+	});
+
 	it("still maps the documented comment response", async () => {
 		const posted = await postComment(documentedResponse());
 

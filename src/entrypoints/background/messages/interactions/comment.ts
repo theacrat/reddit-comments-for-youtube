@@ -71,7 +71,9 @@ const redditCommentInteractionResponseSchema = z.object({
 				]),
 			),
 		}),
-		errors: z.array(z.tuple([z.string(), z.string()])).optional(),
+		errors: z
+			.array(z.tuple([z.string(), z.string()]).rest(z.unknown()))
+			.optional(),
 	}),
 });
 
